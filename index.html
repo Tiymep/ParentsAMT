@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Квиз «Как не стать участником коррупции»</title>
+
+<!-- SheetJS для работы с Excel -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style>
+  :root {
+    --bg: #eef2f9;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #5b6573;
+    --accent: #2563eb;
+    --accent-dark: #1e40af;
+    --correct-bg: #e7f6ec;
+    --correct-border: #1a9e4b;
+    --wrong-bg: #fdecec;
+    --wrong-border: #d93025;
+    --radius: 18px;
+    --shadow: 0 10px 30px rgba(30, 58, 138, .08);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #dbe7ff 0%, transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, #ede4ff 0%, transparent 55%),
+      var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 28px 16px 70px; }
+
+  /* ===== Шапка ===== */
+  header.hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #7c3aed 100%);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 26px 28px;
+    margin-bottom: 22px;
+    box-shadow: 0 14px 40px rgba(37, 99, 235, .35);
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-wrap: wrap;
+  }
+  header.hero::after {
+    content: "";
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(400px 200px at 90% -20%, rgba(255,255,255,.25), transparent 60%),
+      radial-gradient(300px 160px at -10% 120%, rgba(255,255,255,.18), transparent 60%);
+    pointer-events: none;
+  }
+  .logo-box {
+    flex: 0 0 auto;
+    width: 92px; height: 92px;
+    background: #fff;
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 10px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.18);
+    position: relative; z-index: 1;
+  }
+  .logo-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .hero-text { position: relative; z-index: 1; min-width: 220px; flex: 1; }
+  header.hero h1 { margin: 0 0 6px; font-size: 1.35rem; letter-spacing: .2px; }
+  header.hero p { margin: 0; opacity: .95; font-size: .96rem; }
+
+  /* ===== Стартовый экран ===== */
+  .start-screen {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 30px 26px;
+    box-shadow: var(--shadow);
+    border: 1px solid #e3e9f5;
+    animation: pop .35s ease;
+  }
+  .start-screen h2 { margin: 0 0 8px; font-size: 1.25rem; color: var(--accent-dark); }
+  .start-screen p { margin: 0 0 18px; color: var(--muted); font-size: .96rem; }
+  .label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 7px; color: #33415a; }
+  .group-input {
+    width: 100%;
+    padding: 14px 16px;
+    font-size: 1.05rem;
+    border-radius: 12px;
+    border: 2px solid #d8e0ee;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    background: #fbfcff;
+  }
+  .group-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(37, 99, 235, .15); }
+  .error-msg { color: var(--wrong-border); font-size: .88rem; margin-top: 8px; display: none; }
+  .error-msg.show { display: block; }
+  .btn-primary {
+    margin-top: 22px;
+    width: 100%;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 15px 22px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(59, 91, 219, .35);
+    transition: transform .12s, box-shadow .15s, filter .15s;
+  }
+  .btn-primary:hover { filter: brightness(1.05); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(1px); }
+  .anonymous-note { margin-top: 14px; font-size: .85rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .anonymous-note::before { content: "🔒"; font-size: 1rem; }
+
+  /* ===== Прогресс ===== */
+  .progress-bar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(238, 242, 249, .9);
+    backdrop-filter: blur(8px);
+    padding: 12px 0 10px;
+    margin-bottom: 6px;
+    display: none;
+  }
+  .progress-track { height: 12px; background: #d5def0; border-radius: 99px; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,.06); }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #2563eb, #7c3aed, #1a9e4b);
+    background-size: 200% 100%;
+    border-radius: 99px;
+    transition: width .4s ease;
+    animation: shimmer 3s linear infinite;
+  }
+  @keyframes shimmer { 0% { background-position: 0% 0; } 100% { background-position: 200% 0; } }
+  .progress-text { font-size: .85rem; color: var(--muted); margin-top: 7px; }
+
+  /* ===== Части и кейсы ===== */
+  .part-title {
+    margin: 30px 0 14px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--accent-dark);
+    padding-left: 14px;
+    border-left: 5px solid var(--accent);
+  }
+  .case {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 22px 22px 18px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+    border: 1px solid #e5e9f2;
+    transition: transform .2s, box-shadow .2s;
+    animation: pop .35s ease;
+  }
+  .case:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(30,58,138,.12); }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: none; } }
+  .case h3 { margin: 0 0 10px; font-size: 1.04rem; color: var(--accent-dark); display: flex; align-items: center; gap: 8px; }
+  .situation { margin: 0 0 14px; font-size: .97rem; }
+  .situation b { color: #111; }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: #f7f9fc;
+    border: 1.6px solid #e1e7f1;
+    border-radius: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, transform .1s;
+    font-size: .96rem;
+  }
+  .option:hover:not(.disabled) { border-color: var(--accent); background: #eef3fd; transform: translateX(2px); }
+  .option .letter {
+    flex: 0 0 auto;
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: #dbe3ef;
+    font-weight: 800; font-size: .84rem;
+    color: var(--accent-dark);
+  }
+  .option.disabled { cursor: default; }
+  .option.correct { background: var(--correct-bg); border-color: var(--correct-border); box-shadow: 0 4px 14px rgba(26,158,75,.15); }
+  .option.correct .letter { background: var(--correct-border); color: #fff; }
+  .option.wrong { background: var(--wrong-bg); border-color: var(--wrong-border); box-shadow: 0 4px 14px rgba(217,48,37,.15); }
+  .option.wrong .letter { background: var(--wrong-border); color: #fff; }
+  .option.dim { opacity: .6; }
+
+  .feedback {
+    margin-top: 14px;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: .93rem;
+    display: none;
+    border-left: 5px solid;
+    animation: fadeIn .3s ease;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: var(--correct-bg); border-color: var(--correct-border); }
+  .feedback.bad { background: var(--wrong-bg); border-color: var(--wrong-border); }
+  .feedback .verdict { font-weight: 800; display: block; margin-bottom: 6px; }
+  .feedback .comment { color: #333; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+  /* ===== Итог ===== */
+  .summary {
+    display: none;
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 30px 26px;
+    margin-top: 34px;
+    box-shadow: 0 16px 44px rgba(30,58,138,.14);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    position: relative;
+    animation: pop .4s ease;
+  }
+  .summary::before {
+    content: "";
+    position: absolute; inset: -2px;
+    border-radius: calc(var(--radius) + 2px);
+    background: linear-gradient(135deg, #2563eb, #7c3aed, #1a9e4b);
+    z-index: -1;
+  }
+  .summary.show { display: block; }
+  .summary h2 { margin: 0 0 10px; color: var(--accent-dark); font-size: 1.25rem; }
+  .score-big { font-size: 1.4rem; font-weight: 800; margin: 6px 0 4px; }
+  .score-note { color: var(--muted); font-size: .94rem; margin-bottom: 18px; }
+  .summary ol { padding-left: 22px; margin: 0 0 16px; }
+  .summary ol li { margin-bottom: 8px; font-size: .95rem; }
+  .final-note {
+    background: #eef3fd;
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-size: .93rem;
+    color: #23324d;
+    border-left: 5px solid var(--accent);
+    margin-bottom: 20px;
+  }
+  
+  .btn-restart {
+    background: #fff; color: var(--accent-dark);
+    border: 2px solid var(--accent); border-radius: 12px;
+    padding: 12px 24px; font-size: .96rem; font-weight: 700; cursor: pointer;
+    transition: background .15s;
+  }
+  .btn-restart:hover { background: #eef3fd; }
+
+  /* ===== Админ-панель (Скрытая) ===== */
+  .admin-panel {
+    margin-top: 60px;
+    padding-top: 20px;
+    border-top: 1px dashed #cbd5e1;
+    text-align: center;
+  }
+  .btn-admin {
+    background: transparent;
+    color: #94a3b8;
+    border: none;
+    font-size: 0.85rem;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .btn-admin:hover { color: var(--accent); }
+
+  .admin-modal {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
+  }
+  .admin-modal.show { display: flex; }
+  .admin-content {
+    background: #fff; border-radius: 16px; padding: 30px;
+    max-width: 400px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    animation: pop .3s ease;
+  }
+  .admin-content h3 { margin-top: 0; color: var(--accent-dark); }
+  .admin-input {
+    width: 100%; padding: 12px; border: 2px solid #d8e0ee; border-radius: 8px;
+    font-size: 1rem; margin: 10px 0 20px;
+  }
+  .admin-btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+  .admin-btn-group button { flex: 1; padding: 12px; border-radius: 8px; font-weight: 700; cursor: pointer; border: none; }
+  .btn-green { background: #1a9e4b; color: #fff; }
+  .btn-green:hover { filter: brightness(1.1); }
+  .btn-red { background: #fdecec; color: #d93025; border: 1px solid #d93025; }
+  .btn-red:hover { background: #d93025; color: #fff; }
+  .btn-gray { background: #e2e8f0; color: #475569; }
+  .btn-gray:hover { background: #cbd5e1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="logo-box">
+      <img src="logotype.png" alt="Логотип образовательной организации" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><text x=\'50\' y=\'55\' font-size=\'20\' text-anchor=\'middle\' fill=\'%232563eb\' font-weight=\'bold\'>Логотип</text></svg>'">
+    </div>
+    <div class="hero-text">
+      <h1>Квиз «Как не стать участником коррупции»</h1>
+      <p>Интерактивное родительское собрание. 15 ситуаций из родительских чатов: где заканчивается благодарность и начинается правонарушение.</p>
+    </div>
+  </header>
+
+  <!-- Экран ввода группы -->
+  <section class="start-screen" id="startScreen">
+    <h2>Начнём с группы</h2>
+    <p>Укажите группу, в которой обучается ваш ребёнок. Опрос анонимный: имя и фамилия не запрашиваются.</p>
+
+    <label class="label" for="groupInput">Название группы</label>
+    <input class="group-input" id="groupInput" type="text" placeholder="Например: 104 ИСП" autocomplete="off">
+    <div class="error-msg" id="groupError">Пожалуйста, укажите название группы.</div>
+
+    <button class="btn-primary" id="startBtn">Начать опрос</button>
+    <div class="anonymous-note">Ответы сохраняются анонимно и только в сводном виде по группам.</div>
+  </section>
+
+  <div class="progress-bar" id="progressBar">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressText">Отвечено: 0 из 15</div>
+  </div>
+
+  <div id="quizRoot"></div>
+
+  <section class="summary" id="summary">
+    <h2>Подведём итог</h2>
+    <div class="score-big" id="scoreBig"></div>
+    <div class="score-note" id="scoreNote"></div>
+
+    <p><b>5 основных правил:</b></p>
+    <ol>
+      <li>Любой сбор — только добровольно, прозрачно и через официальный канал (ст. 13 ФЗ № 273-ФЗ; локальные акты).</li>
+      <li>Подарок преподавателю — не дороже 3 000 рублей и не в период оценивания (ст. 575 ГК РФ).</li>
+      <li>Просьба «решить вопрос» деньгами — стоп-сигнал; не вступать в торг (ст. 291, 291.1, 291.2 УК РФ).</li>
+      <li>Конфликт интересов — уведомить и самоустраниться (п. 33 ст. 2 ФЗ № 273-ФЗ «Об образовании»).</li>
+      <li>При сомнениях — обращаться к куратору, администрации, в комиссию по противодействию коррупции (ст. 13 ФЗ № 273-ФЗ).</li>
+    </ol>
+
+    <div class="final-note">
+      Коррупция редко начинается с крупных сумм. Она начинается с «давайте скинемся», «я знаю человека», «просто поблагодарим». Сегодня мы назвали конкретные нормы. Знание этих норм — не доносительство, а защита себя, детей и честных преподавателей. Спасибо за уделенное время!
+    </div>
+
+    <button class="btn-restart" id="restartBtn">Пройти заново</button>
+  </section>
+
+  <!-- Кнопка организатора -->
+  <div class="admin-panel">
+    <button class="btn-admin" id="openAdminBtn">Вход для организатора</button>
+  </div>
+
+</div>
+
+<!-- Модальное окно админа -->
+<div class="admin-modal" id="adminModal">
+  <div class="admin-content">
+    <h3>Панель организатора</h3>
+    <p style="font-size: 0.9rem; color: #64748b;">Введите пароль для скачивания базы ответов.</p>
+    <input type="password" class="admin-input" id="adminPass" placeholder="Пароль (по умолчанию: admin)">
+    <div id="adminError" style="color: #d93025; font-size: 0.85rem; margin-bottom: 10px; display: none;">Неверный пароль</div>
+    
+    <div class="admin-btn-group" id="adminActions" style="display: none;">
+      <button class="btn-green" id="downloadBtn">Скачать Excel</button>
+      <button class="btn-red" id="clearBtn">Очистить базу</button>
+      <button class="btn-gray" id="closeAdminBtn" style="flex-basis: 100%;">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= ДАННЫЕ КВИЗА ================= */
+/* (Тот же массив QUIZ, что и в предыдущем сообщении) */
+const QUIZ = [
+  {
+    part: "Часть 1. «Деньги и сборы»",
+    title: "Кейс 1. Срочный сбор с угрозой",
+    situation: "В чате: «Срочно сдаём по 2000 на ремонт, переводить куратору на карту. Кто не сдаст — вопросы к аттестации будут решаться отдельно».",
+    options: {
+      A: "Перевести на карту куратора, но сохранить скриншот — на случай спора.",
+      B: "Сдать половину суммы, чтобы показать участие и не портить отношения.",
+      C: "Не переводить на личную карту и уточнить в администрации, существует ли официальный канал помощи.",
+      D: "Написать в чат, что любые сборы незаконны, и потребовать вернуть деньги у тех, кто уже сдал."
+    },
+    correct: "C",
+    comment: "Перевод на личную карту не становится законным от наличия скриншота (А) или частичной суммы (В). Угроза «вопросов к аттестации» делает сбор принудительным. Согласно ст. 13 Федерального закона от 25.12.2008 № 273-ФЗ «О противодействии коррупции», граждане несут уголовную, административную, гражданско-правовую и дисциплинарную ответственность за коррупционные правонарушения. Кроме того, локальными актами техникума может быть установлен порядок приёма добровольной помощи — только через официальные реквизиты, а не на карту сотрудника. Пассивное молчание не устраняет риск."
+  },
+  {
+    part: "Часть 1. «Деньги и сборы»",
+    title: "Кейс 2. Экскурсия «для тех, кто сдал»",
+    situation: "Куратор говорит: «Есть добровольные взносы на экскурсию. Кто не сдаст — тот не поедет, потому что автобус платный».",
+    options: {
+      A: "Это законно: экскурсия не входит в программу, значит, участие добровольное, а фраза «кто не сдаст — не поедет» просто констатирует факт оплаты.",
+      B: "Это давление: добровольность должна быть реальной, а не условием участия.",
+      C: "Надо сдать, чтобы ребёнок не выпал из коллектива.",
+      D: "Надо обратиться в прокуратуру, не разбираясь."
+    },
+    correct: "B",
+    comment: "Если отказ от взноса лишает ребёнка возможности участвовать, «добровольность» становится формальной. Это создаёт риск квалификации как принуждение. Правовая рамка: ст. 13 ФЗ № 273-ФЗ «О противодействии коррупции» устанавливает ответственность за коррупционные правонарушения, а локальные акты образовательной организации могут прямо запрещать сборы на личные карты и устанавливать порядок софинансирования мероприятий. Вариант D избыточен: сначала — администрация или комиссия по урегулированию споров."
+  },
+  {
+    part: "Часть 1. «Деньги и сборы»",
+    title: "Кейс 3. Подарок к празднику",
+    situation: "Родительский комитет предлагает собрать по 1000 рублей и подарить преподавателю сертификат к Новому году. Преподаватель в этот период не оценивает студентов.",
+    options: {
+      A: "Лучше отказаться от подарка вообще, чтобы не было рисков.",
+      B: "Можно, если подарок добровольный и прозрачный, но стоимость выше 3000 рублей уже создаёт правовой риск для преподавателя.",
+      C: "Можно, если оформить как «пожертвование техникуму».",
+      D: "Нельзя ни при каких условиях: любой подарок преподавателю — коррупция."
+    },
+    correct: "B",
+    comment: "пп. 2 п. 1 ст. 575 ГК РФ запрещает дарение работникам образовательных организаций, за исключением обычных подарков стоимостью не более 3 000 рублей. «Обычные подарки» — это, как правило, цветы, конфеты, чай, кофе, канцелярские принадлежности, книги. Сертификат дороже 3 000 рублей — уже нарушение для преподавателя и риск для родителей. «Пожертвование техникуму» (С) — подмена: это разные правовые режимы. D — крайность: закон не запрещает обычные подарки в пределах 3 000 рублей."
+  },
+  {
+    part: "Часть 1. «Деньги и сборы»",
+    title: "Кейс 4. Сбор без отчётности",
+    situation: "В чате собирают деньги «на нужды кабинета», но никто не говорит, кто получатель, на что конкретно пойдут средства и будет ли отчёт.",
+    options: {
+      A: "Сдать, потому что сумма небольшая и цель благая.",
+      B: "Потребовать прозрачности: кто получатель, на что, какой документ подтвердит расходы; при отказе — не сдавать.",
+      C: "Сдать и потом спросить отчёт «по-дружески».",
+      D: "Выйти из чата."
+    },
+    correct: "B",
+    comment: "Без прозрачности «на нужды кабинета» — это сбор «в никуда». Гражданско-правовая ответственность за коррупционные правонарушения включает недействительность сделок, совершённых с целью, противной основам правопорядка (ст. 168–170 ГК РФ). Пока неясно, кто получатель, на что и какой документ подтвердит расход, риск нецелевого использования сохраняется независимо от суммы."
+  },
+  {
+    part: "Часть 1. «Деньги и сборы»",
+    title: "Кейс 5. «Поучаствовать в сборе на нужды преподавателя»",
+    situation: "Родителю говорят: «Ваш ребёнок слабоват. Если хотите, чтобы всё было нормально с зачётом, надо поучаствовать в сборе на нужды преподавателя».",
+    options: {
+      A: "Сдать, чтобы помочь ребёнку.",
+      B: "Сдать, но анонимно.",
+      C: "Отказаться и зафиксировать разговор; при намёке на вознаграждение — сообщить администрации или в правоохранительные органы.",
+      D: "Перевести деньги и никому не говорить."
+    },
+    correct: "C",
+    comment: "Это прямой намёк на обусловленность оценки. Дача взятки — ст. 291 УК РФ; мелкое взяточничество (до 10 000 рублей) — ст. 291.2 УК РФ; посредничество — ст. 291.1 УК РФ. В УК РФ взяточничество представлено четырьмя статьями: 290 (получение), 291 (дача), 291.1 (посредничество), 291.2 (мелкое взяточничество). «Анонимно» (В) не защищает: перевод фиксируется."
+  },
+  {
+    part: "Часть 2. «Подарки и благодарности»",
+    title: "Кейс 6. Дорогой подарок после сессии",
+    situation: "Родители хотят подарить преподавателю сертификат на 5000 рублей «просто как спасибо» после успешно сданной сессии.",
+    options: {
+      A: "Это законно: подарок после сессии, а не до.",
+      B: "Это законно, если преподаватель не против.",
+      C: "Это законно, если оформить как премию от техникума.",
+      D: "Это создаёт риск для преподавателя: подарок дороже 3000 рублей запрещён законом, даже если это «спасибо»."
+    },
+    correct: "D",
+    comment: "ст. 575 ГК РФ ограничивает стоимость обычного подарка работнику образования — не более 3 000 рублей, независимо от того, «до» или «после» сессии. Подарок дороже — нарушение для преподавателя; родитель также создаёт риск для себя. «Премия от техникума» (С) — иной правовой режим, не родительский подарок."
+  },
+  {
+    part: "Часть 2. «Подарки и благодарности»",
+    title: "Кейс 7. Намёк от преподавателя",
+    situation: "Преподаватель в разговоре с родителем говорит: «Ну, зачёт — дело такое... Иногда студенты и их родители как-то благодарят». Прямых требований нет.",
+    options: {
+      A: "Понять намёк и предложить деньги.",
+      B: "Подарить что-то недорогое, чтобы не обидеть.",
+      C: "Не реагировать: это просто разговор.",
+      D: "Зафиксировать намёк и сообщить администрации или в комиссию по противодействию коррупции."
+    },
+    correct: "D",
+    comment: "Предложение денег в ответ на намёк может быть расценено как дача взятки (ст. 291 УК РФ) или мелкое взяточничество (ст. 291.2 УК РФ). Даже замаскированный намёк создаёт коррупционный риск; пассивность (С) оставляет риск. Правильный путь — не вступать в торг и сообщить. Это защищает и родителя, и других студентов."
+  },
+  {
+    part: "Часть 2. «Подарки и благодарности»",
+    title: "Кейс 8. Конверт после зачёта",
+    situation: "Студент сдал зачёт. Родитель передаёт преподавателю конверт с 5000 рублей: «Это вам, спасибо, что не завалили».",
+    options: {
+      A: "Это риск: денежное вознаграждение преподавателя за оценку может квалифицироваться как незаконное вознаграждение.",
+      B: "Это законно, потому что зачёт уже сдан.",
+      C: "Это законно, если преподаватель сам не просил.",
+      D: "Это законно, если сумма меньше 10 000 рублей."
+    },
+    correct: "A",
+    comment: "«После» не делает вознаграждение законным; отсутствие просьбы не отменяет риск; порог 10 000 рублей (ст. 291.2 УК РФ) не «разрешает» дачу, а определяет специальный состав. Если передача связана с уже состоявшимся служебным действием (оценкой), это создаёт риск квалификации как взятка (ст. 291 УК РФ) или мелкое взяточничество (ст. 291.2 УК РФ)."
+  },
+  {
+    part: "Часть 2. «Подарки и благодарности»",
+    title: "Кейс 9. Анонимный сбор на подарок",
+    situation: "В чате предлагают скинуться на подарок преподавателю, но сбор ведёт анонимный «родительский комитет» без отчётности.",
+    options: {
+      A: "Сдать: сумма небольшая.",
+      B: "Отказаться от участия в анонимном сборе и предложить прозрачный формат: известный получатель, добровольность, отчёт.",
+      C: "Сдать, но потом потребовать чек.",
+      D: "Пожаловаться на чат."
+    },
+    correct: "B",
+    comment: "Анонимный сбор без отчётности — «серая» зона. Гражданско-правовая ответственность за коррупционные правонарушения включает недействительность сделок, совершённых с целью, противной основам правопорядка (ст. 168–170 ГК РФ). Прозрачность и добровольность — не бюрократия, а защита всех участников."
+  },
+  {
+    part: "Часть 2. «Подарки и благодарности»",
+    title: "Кейс 10. Преподаватель отказывается от подарка",
+    situation: "Родитель хочет подарить преподавателю подарок, но преподаватель говорит: «Спасибо, я не могу принять».",
+    options: {
+      A: "Настоять: «Это же от чистого сердца».",
+      B: "Оставить подарок на столе и уйти.",
+      C: "Подарить через студента.",
+      D: "Уважать отказ: преподаватель может быть ограничен законом; поблагодарить словами или публично."
+    },
+    correct: "D",
+    comment: "Отказ преподавателя может быть связан со ст. 575 ГК РФ (ограничение 3 000 рублей) и локальными актами организации. Настаивание создаёт риск для обеих сторон. Законная альтернатива — публичная благодарность, письмо администрации, благодарственное письмо."
+  },
+  {
+    part: "Часть 3. «Учёба и оценивание»",
+    title: "Кейс 11. «Помочь сдать» через знакомого",
+    situation: "Знакомый говорит родителю: «Дай 5000, я договорюсь с преподавателем, и твой сын сдаст зачёт».",
+    options: {
+      A: "Согласиться: это же не я даю взятку, а знакомый «решает».",
+      B: "Отказаться и объяснить, что это может быть дача взятки или посредничество во взяточничестве.",
+      C: "Согласиться, но попросить гарантии.",
+      D: "Отказаться, но никому не рассказывать."
+    },
+    correct: "B",
+    comment: "Передача денег «знакомому» для решения вопроса — участие в схеме. Посредничество во взяточничестве — ст. 291.1 УК РФ; дача взятки — ст. 291 УК РФ. «Я не сам» не защищает: посредник также несёт уголовную ответственность. Отказ и разъяснение — единственный безопасный вариант."
+  },
+  {
+    part: "Часть 3. «Учёба и оценивание»",
+    title: "Кейс 12. Репетиторство у своего преподавателя",
+    situation: "Преподаватель предлагает родителю платные индивидуальные занятия для его ребёнка по своему предмету, который сам же и оценивает.",
+    options: {
+      A: "Согласиться: преподаватель знает требования.",
+      B: "Согласиться, если занятия недорогие.",
+      C: "Согласиться, но не афишировать.",
+      D: "Уточнить, не создаёт ли это конфликт интересов; при наличии риска — отказаться или обратиться к администрации."
+    },
+    correct: "D",
+    comment: "п. 33 ст. 2 Федерального закона от 29.12.2012 № 273-ФЗ «Об образовании в Российской Федерации» определяет конфликт интересов педагогического работника как ситуацию, при которой возникает личная заинтересованность в получении материальной выгоды и которая влияет или может повлиять на надлежащее исполнение обязанностей. «Не афишировать» (С) не устраняет риск. Законный путь — уточнить у администрации статус занятий."
+  },
+  {
+    part: "Часть 3. «Учёба и оценивание»",
+    title: "Кейс 13. «Поставить зачёт по болезни»",
+    situation: "Студент пропустил много занятий. Родитель просит преподавателя «поставить зачёт» без сдачи, ссылаясь на здоровье.",
+    options: {
+      A: "Это законно: здоровье важнее.",
+      B: "Это возможно, если преподаватель войдёт в положение.",
+      C: "Это возможно, если родитель напишет заявление.",
+      D: "Это не законно: академическая задолженность сдаётся в установленном порядке; законный путь — комиссия, индивидуальный график, а не «договорённость»."
+    },
+    correct: "D",
+    comment: "«Поставить» без аттестации — нарушение порядка; риск для преподавателя и для студента (диплом может быть аннулирован). Законные инструменты — пересдача, комиссия, академическая разница. Нарушение требований к ведению образовательной деятельности может повлечь административную ответственность (ст. 19.30 КоАП РФ)."
+  },
+  {
+    part: "Часть 3. «Учёба и оценивание»",
+    title: "Кейс 14. Ребёнок «купил» зачёт",
+    situation: "Родитель узнаёт, что его ребёнок самостоятельно «купил» зачёт у преподавателя. Родитель хочет «замять», чтобы не было проблем.",
+    options: {
+      A: "Не заминать: сообщить в администрацию или правоохранительные органы; сокрытие может сделать родителя соучастником.",
+      B: "Замять: главное, что зачёт есть.",
+      C: "Отругать ребёнка и забыть.",
+      D: "Перевести ребёнка в другой техникум."
+    },
+    correct: "A",
+    comment: "Сокрытие известного коррупционного факта может рассматриваться как соучастие или воспрепятствование. Кроме того, «купленный» зачёт создаёт риск аннулирования результатов. Ст. 13 ФЗ № 273-ФЗ «О противодействии коррупции» устанавливает ответственность за коррупционные правонарушения, а УК РФ — за дачу взятки (ст. 291) и мелкое взяточничество (ст. 291.2)."
+  },
+  {
+    part: "Часть 3. «Учёба и оценивание»",
+    title: "Кейс 15. Платные консультации «для сдачи»",
+    situation: "Преподаватель объявляет: «Кто хочет сдать с первого раза, может записаться на мои платные консультации».",
+    options: {
+      A: "Записаться: это гарантия сдачи.",
+      B: "Уточнить, не является ли это условием оценки; если да — это конфликт интересов.",
+      C: "Записаться, но не афишировать.",
+      D: "Пожаловаться, не разбираясь."
+    },
+    correct: "B",
+    comment: "Если платные консультации фактически становятся условием положительной оценки, это конфликт интересов по п. 33 ст. 2 ФЗ № 273-ФЗ «Об образовании». Педагогический работник не вправе оказывать платные услуги, если это приводит к конфликту интересов. Законный путь — уточнить у администрации статус занятий и их соотношение с процедурой оценивания."
+  }
+];
+
+/* ================= ЛОГИКА КВИЗА ================= */
+const startScreen = document.getElementById("startScreen");
+const groupInput = document.getElementById("groupInput");
+const groupError = document.getElementById("groupError");
+const startBtn = document.getElementById("startBtn");
+const progressBar = document.getElementById("progressBar");
+const root = document.getElementById("quizRoot");
+const progressFill = document.getElementById("progressFill");
+const progressText = document.getElementById("progressText");
+const summary = document.getElementById("summary");
+const scoreBig = document.getElementById("scoreBig");
+const scoreNote = document.getElementById("scoreNote");
+const restartBtn = document.getElementById("restartBtn");
+
+const TOTAL = QUIZ.length;
+let answered = 0;
+let correctCount = 0;
+let selectedGroup = "";
+
+function esc(str) {
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+startBtn.addEventListener("click", () => {
+  const val = groupInput.value.trim();
+  if (!val) {
+    groupError.classList.add("show");
+    groupInput.focus();
+    return;
+  }
+  groupError.classList.remove("show");
+  selectedGroup = val;
+  startScreen.style.display = "none";
+  progressBar.style.display = "block";
+  renderQuiz();
+});
+
+groupInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") startBtn.click();
+});
+
+function renderQuiz() {
+  let currentPart = "";
+  QUIZ.forEach((q, idx) => {
+    if (q.part !== currentPart) {
+      currentPart = q.part;
+      const partEl = document.createElement("div");
+      partEl.className = "part-title";
+      partEl.textContent = currentPart;
+      root.appendChild(partEl);
+    }
+
+    const card = document.createElement("article");
+    card.className = "case";
+    card.dataset.index = idx;
+
+    const h3 = document.createElement("h3");
+    h3.textContent = q.title;
+    card.appendChild(h3);
+
+    const sit = document.createElement("p");
+    sit.className = "situation";
+    sit.innerHTML = "<b>Ситуация:</b> " + esc(q.situation);
+    card.appendChild(sit);
+
+    const optionsWrap = document.createElement("div");
+    optionsWrap.className = "options";
+
+    const feedback = document.createElement("div");
+    feedback.className = "feedback";
+
+    Object.keys(q.options).forEach(letter => {
+      const opt = document.createElement("div");
+      opt.className = "option";
+      opt.dataset.letter = letter;
+      opt.innerHTML =
+        '<span class="letter">' + letter + '</span>' +
+        '<span class="opt-text">' + esc(q.options[letter]) + '</span>';
+
+      opt.addEventListener("click", () => {
+        if (card.dataset.answered === "1") return;
+        card.dataset.answered = "1";
+        answered++;
+
+        const isCorrect = letter === q.correct;
+
+        optionsWrap.querySelectorAll(".option").forEach(o => {
+          o.classList.add("disabled");
+          const l = o.dataset.letter;
+          if (l === q.correct) o.classList.add("correct");
+          else if (l === letter) o.classList.add("wrong");
+          else o.classList.add("dim");
+        });
+
+        if (isCorrect) {
+          correctCount++;
+          feedback.className = "feedback ok show";
+          feedback.innerHTML =
+            '<span class="verdict">✅ Верно! Правильный ответ: ' + q.correct + '.</span>' +
+            '<div class="comment">' + esc(q.comment) + '</div>';
+        } else {
+          feedback.className = "feedback bad show";
+          feedback.innerHTML =
+            '<span class="verdict">❌ Неверно. Правильный ответ: ' + q.correct + '.</span>' +
+            '<div class="comment">' + esc(q.comment) + '</div>';
+        }
+
+        updateProgress();
+      });
+
+      optionsWrap.appendChild(opt);
+    });
+
+    card.appendChild(optionsWrap);
+    card.appendChild(feedback);
+    root.appendChild(card);
+  });
+}
+
+function updateProgress() {
+  const pct = Math.round((answered / TOTAL) * 100);
+  progressFill.style.width = pct + "%";
+  progressText.textContent = "Отвечено: " + answered + " из " + TOTAL;
+
+  if (answered === TOTAL) {
+    showSummary();
+  }
+}
+
+function showSummary() {
+  const pct = Math.round((correctCount / TOTAL) * 100);
+  let verdict;
+  if (pct === 100) verdict = "Отличный результат — вы уверенно различаете благодарность и правонарушение.";
+  else if (pct >= 70) verdict = "Хороший результат, но стоит повторить отдельные нормы.";
+  else if (pct >= 40) verdict = "Есть заметные пробелы — перечитайте комментарии к кейсам.";
+  else verdict = "Стоит внимательно изучить правовые нормы и пройти квиз заново.";
+
+  scoreBig.textContent = "Правильных ответов: " + correctCount + " из " + TOTAL + " (" + pct + "%)";
+  scoreNote.textContent = verdict;
+
+  summary.classList.add("show");
+  summary.scrollIntoView({ behavior: "smooth", block: "start" });
+  
+  // Сохраняем результат в локальную базу
+  saveToLocalDB();
+}
+
+/* ================= СОХРАНЕНИЕ В ЛОКАЛЬНУЮ БАЗУ ================= */
+function saveToLocalDB() {
+  // Читаем существующую базу из localStorage
+  let db = JSON.parse(localStorage.getItem("quiz_db") || "[]");
+  
+  // Добавляем новую запись
+  db.push({
+    group: selectedGroup,
+    score: correctCount + " из " + TOTAL,
+    timestamp: new Date().toISOString()
+  });
+
+  // Сохраняем обратно
+  localStorage.setItem("quiz_db", JSON.stringify(db));
+}
+
+/* ================= АДМИН-ПАНЕЛЬ ================= */
+const openAdminBtn = document.getElementById("openAdminBtn");
+const adminModal = document.getElementById("adminModal");
+const adminPass = document.getElementById("adminPass");
+const adminError = document.getElementById("adminError");
+const adminActions = document.getElementById("adminActions");
+const closeAdminBtn = document.getElementById("closeAdminBtn");
+const downloadBtn = document.getElementById("downloadBtn");
+const clearBtn = document.getElementById("clearBtn");
+
+openAdminBtn.addEventListener("click", () => {
+  adminModal.classList.add("show");
+  adminPass.value = "";
+  adminPass.focus();
+});
+
+closeAdminBtn.addEventListener("click", () => {
+  adminModal.classList.remove("show");
+  adminActions.style.display = "none";
+  adminError.style.display = "none";
+});
+
+adminPass.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    // Простейшая проверка пароля
+    if (adminPass.value === "admin") {
+      adminActions.style.display = "flex";
+      adminError.style.display = "none";
+    } else {
+      adminError.style.display = "block";
+    }
+  }
+});
+
+// Экспорт в Excel
+downloadBtn.addEventListener("click", () => {
+  const db = JSON.parse(localStorage.getItem("quiz_db") || "[]");
+  
+  if (db.length === 0) {
+    alert("В базе пока нет ни одного ответа.");
+    return;
+  }
+
+  // Группируем данные по группам (как на вашем скрине)
+  const groups = {};
+  db.forEach(entry => {
+    if (!groups[entry.group]) groups[entry.group] = [];
+    groups[entry.group].push(entry.score);
+  });
+
+  // Формируем массив для Excel
+  // Строка 1: ["Группа", "", "", ...]
+  // Строка 2: ["Попытка", "Попытка 1", "Попытка 2", ...] (по сути просто заголовки)
+  // Строки 3+: "104 ИСП", "12 из 15", "10 из 15", ...
+  
+  const maxAttempts = Math.max(...Object.values(groups).map(arr => arr.length));
+  
+  // Заголовки
+  const header = ["Группа"];
+  for (let i = 1; i <= maxAttempts; i++) {
+    header.push("Попытка " + i);
+  }
+  
+  // Тело таблицы
+  const rows = [header];
+  
+  // Сортируем группы по алфавиту для красоты
+  const sortedGroups = Object.keys(groups).sort();
+  
+  sortedGroups.forEach(groupName => {
+    const row = [groupName];
+    const attempts = groups[groupName];
+    // Заполняем попытки
+    for (let i = 0; i < maxAttempts; i++) {
+      row.push(attempts[i] || ""); // Если попыток меньше, ставим пустоту
+    }
+    rows.push(row);
+  });
+
+  // Создаем Excel файл
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  
+  // Ширина столбцов
+  ws["!cols"] = [
+    { wch: 20 }, // Группа
+    ...Array(maxAttempts).fill({ wch: 15 }) // Попытки
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, "Результаты");
+  
+  // Скачиваем
+  XLSX.writeFile(wb, "result.xlsx");
+  
+  // Закрываем окно
+  adminModal.classList.remove("show");
+});
+
+// Очистка базы (для следующего класса)
+clearBtn.addEventListener("click", () => {
+  if (confirm("Вы уверены, что хотите удалить все ответы? Это действие необратимо. Перед удалением скачайте Excel!")) {
+    localStorage.removeItem("quiz_db");
+    alert("База очищена.");
+    adminModal.classList.remove("show");
+  }
+});
+
+restartBtn.addEventListener("click", () => location.reload());
+</script>
+</body>
+</html>
