@@ -365,7 +365,7 @@
   <div class="admin-content">
     <h3>Панель организатора</h3>
     <p style="font-size: 0.9rem; color: #64748b;">Введите пароль для скачивания базы ответов.</p>
-    <input type="password" class="admin-input" id="adminPass" placeholder="Пароль (по умолчанию: admin)">
+    <input type="password" class="admin-input" id="adminPass" placeholder="" autocomplete="off">
     <div id="adminError" style="color: #d93025; font-size: 0.85rem; margin-bottom: 10px; display: none;">Неверный пароль</div>
     
     <div class="admin-btn-group" id="adminActions" style="display: none;">
@@ -378,7 +378,6 @@
 
 <script>
 /* ================= ДАННЫЕ КВИЗА ================= */
-/* (Тот же массив QUIZ, что и в предыдущем сообщении) */
 const QUIZ = [
   {
     part: "Часть 1. «Деньги и сборы»",
@@ -762,14 +761,23 @@ closeAdminBtn.addEventListener("click", () => {
   adminError.style.display = "none";
 });
 
+/* ===== Проверка пароля (Base64) ===== */
 adminPass.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
-    // Простейшая проверка пароля
-    if (adminPass.value === "admin") {
+    const inputPass = adminPass.value;
+    
+    // Пароль "A1M2T3admin", закодированный в Base64:
+    const secretBase64 = "QTFNMlQzYWRtaW4=";
+
+    // Кодируем введенный пароль в Base64 для сравнения
+    const encodedInput = btoa(inputPass);
+
+    if (encodedInput === secretBase64) {
       adminActions.style.display = "flex";
       adminError.style.display = "none";
     } else {
       adminError.style.display = "block";
+      adminPass.value = ""; // Очищаем поле при ошибке
     }
   }
 });
@@ -791,10 +799,6 @@ downloadBtn.addEventListener("click", () => {
   });
 
   // Формируем массив для Excel
-  // Строка 1: ["Группа", "", "", ...]
-  // Строка 2: ["Попытка", "Попытка 1", "Попытка 2", ...] (по сути просто заголовки)
-  // Строки 3+: "104 ИСП", "12 из 15", "10 из 15", ...
-  
   const maxAttempts = Math.max(...Object.values(groups).map(arr => arr.length));
   
   // Заголовки
